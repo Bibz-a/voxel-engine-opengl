@@ -116,16 +116,20 @@ int main(void)
     }
     std::cout << "Glew version: " << glewGetString(GLEW_VERSION) << " GL Version "<<glGetString(GL_VERSION)<<std::endl;
     
-    float positions[6] = {
+    float positions[12] = {
             -0.5f, -0.5f,
-            0.0f, 0.5f,
-            0.5f, -0.5f
+            0.5f, -0.5f,
+            0.5f, 0.5f,
+
+            0.5f, 0.5f,
+            -0.5f,0.5f,
+            -0.5f, -0.5f,
     };
 
     unsigned int buffer;
 	glGenBuffers(1, &buffer); //takes a pointer to an unsigned int and the number of buffers to generate
 	glBindBuffer(GL_ARRAY_BUFFER, buffer); //binds the buffer to a target (in this case GL_ARRAY_BUFFER)); //
-    glBufferData(GL_ARRAY_BUFFER, sizeof(positions), positions, GL_STATIC_DRAW);
+    glBufferData(GL_ARRAY_BUFFER,6*2*sizeof(float), positions, GL_STATIC_DRAW);
 
     glEnableVertexAttribArray(0); 
     glVertexAttribPointer(0,2,GL_FLOAT,GL_FALSE,sizeof(float)*2, 0);
@@ -154,7 +158,7 @@ int main(void)
         glClear(GL_COLOR_BUFFER_BIT);
 
 
-        glDrawArrays(GL_TRIANGLES,0, 3);
+        glDrawArrays(GL_TRIANGLES,0, 6);
         /* Swap front and back buffers */
         glfwSwapBuffers(window);
 
