@@ -7,6 +7,25 @@
 #include <sstream>
 
 
+#define ASSERT(x) if (!(x)) __debugbreak();
+#define GLCall(x) GLClearError();\
+    x;\
+    ASSERT(GLLogCall(#x, __FILE__, __LINE__))
+
+
+static void GLClearError() {
+    while (glGetError() != GL_NO_ERROR);
+}
+
+static bool GLLogCall(const char* function, const char* file, int line) {
+    while (GLenum error = glGetError()) {
+        std::cout << "[OpenGL Error] " << error << function <<
+        " "<< file <<" : "<< line << std::endl;
+        return false;
+    }
+
+    return true;
+}
 struct ShaderProgramSource {
 	std::string VertexSource;
 	std::string FragmentSource;
@@ -117,14 +136,16 @@ int main(void)
     std::cout << "Glew version: " << glewGetString(GLEW_VERSION) << " GL Version "<<glGetString(GL_VERSION)<<std::endl;
     
     float positions[12] = {
-            -0.5f, -0.5f,
-            0.5f, -0.5f,
-            0.5f, 0.5f,
-
-            0.5f, 0.5f,
-            -0.5f,0.5f,
-            -0.5f, -0.5f,
+            -0.5f, -0.5f, //0
+            0.5f, -0.5f, //1
+            0.5f, 0.5f, //2
+            -0.5f,0.5f, //3
     };
+     
+	unsigned int indices[6] = {
+			0,1,2,
+			2,3,0
+	};
 
     unsigned int buffer;
 	glGenBuffers(1, &buffer); //takes a pointer to an unsigned int and the number of buffers to generate
@@ -134,6 +155,13 @@ int main(void)
     glEnableVertexAttribArray(0); 
     glVertexAttribPointer(0,2,GL_FLOAT,GL_FALSE,sizeof(float)*2, 0);
 	
+
+    unsigned int ibo;
+    glGenBuffers(1, &ibo); //takes a pointer to an unsigned int and the number of buffers to generate
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ibo); //binds the buffer to a target (in this case GL_ARRAY_BUFFER)); //
+    glBufferData(GL_ELEMENT_ARRAY_BUFFER, 6 *sizeof(unsigned int), indices, GL_STATIC_DRAW);
+
+
     //index, num of compoenents, type of data, normalized, stride amount of bytes
     //between each vertex, 
 
@@ -156,9 +184,9 @@ int main(void)
     {
         /* Render here */
         glClear(GL_COLOR_BUFFER_BIT);
+		GLCall(glDrawElements(GL_TRIANGLES, 6, GL_INT, nullptr));
 
-
-        glDrawArrays(GL_TRIANGLES,0, 6);
+        // glDrawArrays(GL_TRIANGLES,0, 6);
         /* Swap front and back buffers */
         glfwSwapBuffers(window);
 
