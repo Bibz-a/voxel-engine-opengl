@@ -6,26 +6,12 @@
 #include <fstream>
 #include <sstream>
 
+#include "Renderer.h"
 
-#define ASSERT(x) if (!(x)) __debugbreak();
-#define GLCall(x) GLClearError();\
-    x;\
-    ASSERT(GLLogCall(#x, __FILE__, __LINE__))
+#include "IndexBuffer.h"
+#include "VertexBuffer.h"
 
 
-static void GLClearError() {
-    while (glGetError() != GL_NO_ERROR); //get rid of stored errors
-}
-
-static bool GLLogCall(const char* function, const char* file, int line) {
-    while (GLenum error = glGetError()) {
-        std::cout << "[OpenGL Error] " << error << function <<
-        " "<< file <<" : "<< line << std::endl;
-        return false;
-    }
-
-    return true;
-}
 struct ShaderProgramSource {
 	std::string VertexSource;
 	std::string FragmentSource;
@@ -112,15 +98,16 @@ int main(void)
 {
     GLFWwindow* window;
 	
-
-
     /* Initialize the library */
     if (!glfwInit())
         return -1;
 
-    
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4);
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 6);
+    glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
+
     /* Create a windowed mode window and its OpenGL context */
-    window = glfwCreateWindow(640, 480, "Hello World", NULL, NULL);
+    window = glfwCreateWindow(640, 480, "OpenGL", NULL, NULL);
     if (!window)
     {
         glfwTerminate();
@@ -149,25 +136,17 @@ int main(void)
 			2,3,0
 	};
 
-    unsigned int buffer;
-    GLCall(glGenBuffers(1, &buffer)); //takes a pointer to an unsigned int and the number of buffers to generate
-    GLCall(glBindBuffer(GL_ARRAY_BUFFER, buffer)); //binds the buffer to a target (in this case GL_ARRAY_BUFFER)); //
-    GLCall(glBufferData(GL_ARRAY_BUFFER,sizeof(positions), positions, GL_STATIC_DRAW));
-
     unsigned int vao;
     glGenVertexArrays(1, &vao);
     glBindVertexArray(vao);
 
+
+    VertexBuffer vb(positions, sizeof(positions));
+
     GLCall(glEnableVertexAttribArray(0));
     GLCall(glVertexAttribPointer(0,2,GL_FLOAT,GL_FALSE,sizeof(float)*2, 0));
 	
-
-    unsigned int ibo;
-    GLCall(glGenBuffers(1, &ibo)); //takes a pointer to an unsigned int and the number of buffers to generate
-    GLCall(glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ibo)); //binds the buffer to a target (in this case GL_ARRAY_BUFFER)); //
-    GLCall(glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(indices), indices, GL_STATIC_DRAW));
-
-
+    IndexBuffer ib(indices, 6);
     //index, num of compoenents, type of data, normalized, stride amount of bytes
     //between each vertex, 
 
@@ -190,22 +169,36 @@ int main(void)
 
     GLCall(glUniform4f(location, 1.0f, 0.0f, 0.0f, 1.0f));
 
-	std::cout << "VERTEX" << std::endl;
-	std::cout << source.VertexSource << std::endl;
+	//std::cout << "VERTEX" << std::endl;
+	//std::cout << source.VertexSource << std::endl;
 	//std::cout << "FRAGMENT" << std::endl;
 	//std::cout << source.FragmentSource << std::endl;
     float r = 0.0f;
 	float increment = 0.05f;
     float i = 0.05f;
     float t = 0.0f;
+
+    //clear everything
+    GLCall(glBindVertexArray(0)); //stop vbo recording
+	GLCall(glUseProgram(0));
+    vb.Bind();
+    ib.Bind();
+
+
     /* Loop until the user closes the window */
     while (!glfwWindowShouldClose(window))
     {
         /* Render here */
         GLCall(glClear(GL_COLOR_BUFFER_BIT));
+
+        GLCall(glUseProgram(shader));
         GLCall(glUniform4f(location, r, 0.3f, 0.8f, 1.0f));
-        glUniform1f(location1, t); //for each frame u send info from cpu to gpu
+        GLCall(glUniform1f(location1, t)); //for each frame u send info from cpu to gpu
+
+        GLCall(glBindVertexArray(vao)); //now u jst gotta bind this one vao obj instead of binding buffers, vertices, layout n everything
 		GLCall(glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, nullptr));
+
+
         if (t > 1.05f) {
             i = -0.05f;
         }
@@ -230,6 +223,9 @@ int main(void)
         glfwPollEvents();
     }
 
+    glDeleteProgram(shader);
+
+    glDeleteVertexArrays(1, &vao);
     glfwTerminate();
     return 0;
 }
