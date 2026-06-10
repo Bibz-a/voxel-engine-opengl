@@ -2,10 +2,14 @@
 #version 330 core
 
 		layout(location = 0) in vec4 position;
+uniform float u_Offset;
 void main()
 {
-    gl_Position = position;
-};
+    gl_Position = vec4(position.x + u_Offset,
+                       position.y,
+                       0.0,
+                       1.0);
+}
 
 #shader fragment
 

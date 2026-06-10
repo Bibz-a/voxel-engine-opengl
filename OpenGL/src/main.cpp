@@ -181,6 +181,10 @@ int main(void)
     unsigned int shader = CreateShader(source.VertexSource, source.FragmentSource);
     GLCall(glUseProgram(shader));
 
+    int location1 = glGetUniformLocation(shader, "u_Offset");
+	ASSERT(location1 != -1);
+    
+    glUniform1f(location1, 0);
 	int location = glGetUniformLocation(shader, "u_Color");
     ASSERT(location != -1);
 
@@ -192,14 +196,24 @@ int main(void)
 	//std::cout << source.FragmentSource << std::endl;
     float r = 0.0f;
 	float increment = 0.05f;
+    float i = 0.05f;
+    float t = 0.0f;
     /* Loop until the user closes the window */
     while (!glfwWindowShouldClose(window))
     {
         /* Render here */
         GLCall(glClear(GL_COLOR_BUFFER_BIT));
         GLCall(glUniform4f(location, r, 0.3f, 0.8f, 1.0f));
+        glUniform1f(location1, t);
 		GLCall(glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, nullptr));
+        if (t > 1.0f) {
+            i = -0.05f;
+        }
+        else if (t < 0.0f) {
+            i = 0.05f;
+        }
 
+        t += i;
         if (r > 1.0f) {
 			increment = -0.05f;
 		}
