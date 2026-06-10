@@ -14,7 +14,7 @@
 
 
 static void GLClearError() {
-    while (glGetError() != GL_NO_ERROR);
+    while (glGetError() != GL_NO_ERROR); //get rid of stored errors
 }
 
 static bool GLLogCall(const char* function, const char* file, int line) {
@@ -69,20 +69,20 @@ static unsigned int CompileShader(unsigned int type, const std::string& source) 
 
 	unsigned int id = glCreateShader(type);
 	const char* src = source.c_str(); //gets a pointer to the first character in the string
-    glShaderSource(id, 1, &src, nullptr); 
+    GLCall(glShaderSource(id, 1, &src, nullptr));
 	//takes the shader id, number of strings, pointer to the string, and an optional length parameter (nullptr means the string is null-terminated)
-    glCompileShader(id);
+    GLCall(glCompileShader(id));
 
 	int result;
-    glGetShaderiv(id, GL_COMPILE_STATUS, &result);
+    GLCall(glGetShaderiv(id, GL_COMPILE_STATUS, &result));
 	if (result == GL_FALSE) {
 		int length;
-		glGetShaderiv(id, GL_INFO_LOG_LENGTH, &length);
+        GLCall(glGetShaderiv(id, GL_INFO_LOG_LENGTH, &length));
 		char* message = (char*)alloca(length * sizeof(char)); //alloca allocates memory on the stack
-		glGetShaderInfoLog(id, length, &length, message);
+        GLCall(glGetShaderInfoLog(id, length, &length, message));
 		std::cout << "Failed to compile " << (type == GL_VERTEX_SHADER ? "vertex" : "fragment") << " shader!" << std::endl;
 		std::cout << message << std::endl;
-		glDeleteShader(id);
+        GLCall(glDeleteShader(id));
 		return 0;
 	}
     return id;
@@ -98,21 +98,21 @@ static unsigned int CreateShader(const std::string& vertexShader, const std::str
     unsigned int vs = CompileShader(GL_VERTEX_SHADER, vertexShader);
     unsigned int fs = CompileShader(GL_FRAGMENT_SHADER, fragmentShader);
 
+    GLCall(glAttachShader(program, vs));
+    GLCall(glAttachShader(program, fs));
+    GLCall(glLinkProgram(program));
+    GLCall(glValidateProgram(program));
 
-
-	glAttachShader(program, vs);
-    glAttachShader(program, fs);
-    glLinkProgram(program);
-	glValidateProgram(program);
-
-    glDeleteShader(vs);
-    glDeleteShader(fs);
+    GLCall(glDeleteShader(vs));
+    GLCall(glDeleteShader(fs));
 
     return program;
 }
 int main(void)
 {
     GLFWwindow* window;
+	
+
 
     /* Initialize the library */
     if (!glfwInit())
@@ -129,13 +129,15 @@ int main(void)
 
     /* Make the window's context current */
     glfwMakeContextCurrent(window);
+    glfwSwapInterval(1); //enable vsync
+
 
     if (glewInit() != GLEW_OK) {
         std::cout << "Glew didnt work" << std::endl;
     }
     std::cout << "Glew version: " << glewGetString(GLEW_VERSION) << " GL Version "<<glGetString(GL_VERSION)<<std::endl;
     
-    float positions[12] = {
+    float positions[8] = {
             -0.5f, -0.5f, //0
             0.5f, -0.5f, //1
             0.5f, 0.5f, //2
@@ -148,18 +150,22 @@ int main(void)
 	};
 
     unsigned int buffer;
-	glGenBuffers(1, &buffer); //takes a pointer to an unsigned int and the number of buffers to generate
-	glBindBuffer(GL_ARRAY_BUFFER, buffer); //binds the buffer to a target (in this case GL_ARRAY_BUFFER)); //
-    glBufferData(GL_ARRAY_BUFFER,6*2*sizeof(float), positions, GL_STATIC_DRAW);
+    GLCall(glGenBuffers(1, &buffer)); //takes a pointer to an unsigned int and the number of buffers to generate
+    GLCall(glBindBuffer(GL_ARRAY_BUFFER, buffer)); //binds the buffer to a target (in this case GL_ARRAY_BUFFER)); //
+    GLCall(glBufferData(GL_ARRAY_BUFFER,sizeof(positions), positions, GL_STATIC_DRAW));
 
-    glEnableVertexAttribArray(0); 
-    glVertexAttribPointer(0,2,GL_FLOAT,GL_FALSE,sizeof(float)*2, 0);
+    unsigned int vao;
+    glGenVertexArrays(1, &vao);
+    glBindVertexArray(vao);
+
+    GLCall(glEnableVertexAttribArray(0));
+    GLCall(glVertexAttribPointer(0,2,GL_FLOAT,GL_FALSE,sizeof(float)*2, 0));
 	
 
     unsigned int ibo;
-    glGenBuffers(1, &ibo); //takes a pointer to an unsigned int and the number of buffers to generate
-    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ibo); //binds the buffer to a target (in this case GL_ARRAY_BUFFER)); //
-    glBufferData(GL_ELEMENT_ARRAY_BUFFER, 6 *sizeof(unsigned int), indices, GL_STATIC_DRAW);
+    GLCall(glGenBuffers(1, &ibo)); //takes a pointer to an unsigned int and the number of buffers to generate
+    GLCall(glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ibo)); //binds the buffer to a target (in this case GL_ARRAY_BUFFER)); //
+    GLCall(glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(indices), indices, GL_STATIC_DRAW));
 
 
     //index, num of compoenents, type of data, normalized, stride amount of bytes
@@ -173,19 +179,35 @@ int main(void)
 
 	ShaderProgramSource source = ParseShader("res/shaders/Basic.shader");
     unsigned int shader = CreateShader(source.VertexSource, source.FragmentSource);
-    glUseProgram(shader);
+    GLCall(glUseProgram(shader));
+
+	int location = glGetUniformLocation(shader, "u_Color");
+    ASSERT(location != -1);
+
+    GLCall(glUniform4f(location, 1.0f, 0.0f, 0.0f, 1.0f));
+
 	std::cout << "VERTEX" << std::endl;
 	std::cout << source.VertexSource << std::endl;
 	//std::cout << "FRAGMENT" << std::endl;
 	//std::cout << source.FragmentSource << std::endl;
-
+    float r = 0.0f;
+	float increment = 0.05f;
     /* Loop until the user closes the window */
     while (!glfwWindowShouldClose(window))
     {
         /* Render here */
-        glClear(GL_COLOR_BUFFER_BIT);
-		GLCall(glDrawElements(GL_TRIANGLES, 6, GL_INT, nullptr));
+        GLCall(glClear(GL_COLOR_BUFFER_BIT));
+        GLCall(glUniform4f(location, r, 0.3f, 0.8f, 1.0f));
+		GLCall(glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, nullptr));
 
+        if (r > 1.0f) {
+			increment = -0.05f;
+		}
+        else if (r < 0.0f) {
+			increment = 0.05f;
+        }
+
+		r += increment;
         // glDrawArrays(GL_TRIANGLES,0, 6);
         /* Swap front and back buffers */
         glfwSwapBuffers(window);
