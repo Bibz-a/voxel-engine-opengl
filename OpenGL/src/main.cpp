@@ -204,7 +204,7 @@ int main(void)
         /* Render here */
         GLCall(glClear(GL_COLOR_BUFFER_BIT));
         GLCall(glUniform4f(location, r, 0.3f, 0.8f, 1.0f));
-        glUniform1f(location1, t);
+        glUniform1f(location1, t); //for each frame u send info from cpu to gpu
 		GLCall(glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, nullptr));
         if (t > 1.05f) {
             i = -0.05f;
