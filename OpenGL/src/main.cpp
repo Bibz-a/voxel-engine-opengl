@@ -206,10 +206,10 @@ int main(void)
         GLCall(glUniform4f(location, r, 0.3f, 0.8f, 1.0f));
         glUniform1f(location1, t);
 		GLCall(glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, nullptr));
-        if (t > 1.0f) {
+        if (t > 1.05f) {
             i = -0.05f;
         }
-        else if (t < 0.0f) {
+        else if (t < -1.05f) {
             i = 0.05f;
         }
 
