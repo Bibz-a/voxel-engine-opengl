@@ -11,89 +11,9 @@
 #include "IndexBuffer.h"
 #include "VertexBuffer.h"
 #include "VertexArray.h"
-
-struct ShaderProgramSource {
-	std::string VertexSource;
-	std::string FragmentSource;
-};
-
-static ShaderProgramSource ParseShader(const std::string& filepath) {
-
-	std::ifstream stream(filepath);
-
-    enum class ShaderType {
-        NONE = -1, VERTEX = 0, FRAGMENT = 1
-    };
+#include "Shader.h"
 
 
-	std::stringstream ss[2];
-	ShaderType type = ShaderType::NONE;
-
-    std::string line;
-
-    while(getline(stream, line)){
-
-        if (line.find("#shader") != std::string::npos){ //found shader
-            if (line.find("vertex") != std::string::npos){
-				type = ShaderType::VERTEX;
-
-            }
-            else if (line.find("fragment") != std::string::npos) {
-                type = ShaderType::FRAGMENT;
-
-            }
-        }
-        else {
-			ss[(int)type] << line << '\n'; //add the line to the appropriate stringstream
-        }
-    }
-
-    return { ss[0].str(), ss[1].str() }; //return as the struct
-}
-
-static unsigned int CompileShader(unsigned int type, const std::string& source) {
-
-	unsigned int id = glCreateShader(type);
-	const char* src = source.c_str(); //gets a pointer to the first character in the string
-    GLCall(glShaderSource(id, 1, &src, nullptr));
-	//takes the shader id, number of strings, pointer to the string, and an optional length parameter (nullptr means the string is null-terminated)
-    GLCall(glCompileShader(id));
-
-	int result;
-    GLCall(glGetShaderiv(id, GL_COMPILE_STATUS, &result));
-	if (result == GL_FALSE) {
-		int length;
-        GLCall(glGetShaderiv(id, GL_INFO_LOG_LENGTH, &length));
-		char* message = (char*)alloca(length * sizeof(char)); //alloca allocates memory on the stack
-        GLCall(glGetShaderInfoLog(id, length, &length, message));
-		std::cout << "Failed to compile " << (type == GL_VERTEX_SHADER ? "vertex" : "fragment") << " shader!" << std::endl;
-		std::cout << message << std::endl;
-        GLCall(glDeleteShader(id));
-		return 0;
-	}
-    return id;
-
-}
-static unsigned int CreateShader(const std::string& vertexShader, const std::string& fragmentShader)
-{
-    //the strings are the source code for the shaders
-	//we compile them and link them together to create a shader program
-    //gives us a id for the shader and we can bind it later
-
-    unsigned int program = glCreateProgram();
-    unsigned int vs = CompileShader(GL_VERTEX_SHADER, vertexShader);
-    unsigned int fs = CompileShader(GL_FRAGMENT_SHADER, fragmentShader);
-
-    GLCall(glAttachShader(program, vs));
-    GLCall(glAttachShader(program, fs));
-    GLCall(glLinkProgram(program));
-    GLCall(glValidateProgram(program));
-
-    GLCall(glDeleteShader(vs));
-    GLCall(glDeleteShader(fs));
-
-    return program;
-}
 int main(void)
 {
     GLFWwindow* window;
@@ -154,19 +74,9 @@ int main(void)
         //provides sum kind of transformation to the vertex, and passes data to the fragment shader
         //frag shader or pixel shader gets called for each pixel
         //determines the color of the pixel
-
-        ShaderProgramSource source = ParseShader("res/shaders/Basic.shader");
-        unsigned int shader = CreateShader(source.VertexSource, source.FragmentSource);
-        GLCall(glUseProgram(shader));
-
-        int location1 = glGetUniformLocation(shader, "u_Offset");
-        ASSERT(location1 != -1);
-
-        glUniform1f(location1, 0);
-        int location = glGetUniformLocation(shader, "u_Color");
-        ASSERT(location != -1);
-
-        GLCall(glUniform4f(location, 1.0f, 0.0f, 0.0f, 1.0f));
+		Shader shader("res/shaders/Basic.shader");
+        shader.Bind();
+		shader.SetUniform4f("u_Color", 0.8f, 0.3f, 0.8f, 1.0f);
 
         //std::cout << "VERTEX" << std::endl;
         //std::cout << source.VertexSource << std::endl;
@@ -180,8 +90,8 @@ int main(void)
         //clear everything
         GLCall(glBindVertexArray(0)); //stop vbo recording
         GLCall(glUseProgram(0));
-        vb.Bind();
-        ib.Bind();
+        vb.Unbind();
+        ib.Unbind();
 
 
         /* Loop until the user closes the window */
@@ -190,9 +100,9 @@ int main(void)
             /* Render here */
             GLCall(glClear(GL_COLOR_BUFFER_BIT));
 
-            GLCall(glUseProgram(shader));
-            GLCall(glUniform4f(location, r, 0.3f, 0.8f, 1.0f));
-            GLCall(glUniform1f(location1, t)); //for each frame u send info from cpu to gpu
+            shader.Bind();
+			shader.SetUniform4f("u_Color", r, 0.3f, 0.8f, 1.0f);
+            shader.SetUniform1f("u_Offset", t); //for each frame u send info from cpu to gpu
 
             va.Bind(); //now u jst gotta bind this one vao obj instead of binding buffers, vertices, layout n everything
             ib.Bind();
@@ -222,9 +132,6 @@ int main(void)
             /* Poll for and process events */
             glfwPollEvents();
         }
-
-        glDeleteProgram(shader);
-
 
     }
     glfwTerminate();
