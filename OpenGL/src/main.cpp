@@ -10,7 +10,7 @@
 
 #include "IndexBuffer.h"
 #include "VertexBuffer.h"
-
+#include "VertexArray.h"
 
 struct ShaderProgramSource {
 	std::string VertexSource;
@@ -123,109 +123,110 @@ int main(void)
         std::cout << "Glew didnt work" << std::endl;
     }
     std::cout << "Glew version: " << glewGetString(GLEW_VERSION) << " GL Version "<<glGetString(GL_VERSION)<<std::endl;
-    
-    float positions[8] = {
-            -0.5f, -0.5f, //0
-            0.5f, -0.5f, //1
-            0.5f, 0.5f, //2
-            -0.5f,0.5f, //3
-    };
-     
-	unsigned int indices[6] = {
-			0,1,2,
-			2,3,0
-	};
-
-    unsigned int vao;
-    glGenVertexArrays(1, &vao);
-    glBindVertexArray(vao);
-
-
-    VertexBuffer vb(positions, sizeof(positions));
-
-    GLCall(glEnableVertexAttribArray(0));
-    GLCall(glVertexAttribPointer(0,2,GL_FLOAT,GL_FALSE,sizeof(float)*2, 0));
-	
-    IndexBuffer ib(indices, 6);
-    //index, num of compoenents, type of data, normalized, stride amount of bytes
-    //between each vertex, 
-
-    //vertex shader -> fragment shader -> image on screen
-    //vertex shader gets called for each vertex, tells gpu where in window is this vertex
-	//provides sum kind of transformation to the vertex, and passes data to the fragment shader
-    //frag shader or pixel shader gets called for each pixel
-    //determines the color of the pixel
-
-	ShaderProgramSource source = ParseShader("res/shaders/Basic.shader");
-    unsigned int shader = CreateShader(source.VertexSource, source.FragmentSource);
-    GLCall(glUseProgram(shader));
-
-    int location1 = glGetUniformLocation(shader, "u_Offset");
-	ASSERT(location1 != -1);
-    
-    glUniform1f(location1, 0);
-	int location = glGetUniformLocation(shader, "u_Color");
-    ASSERT(location != -1);
-
-    GLCall(glUniform4f(location, 1.0f, 0.0f, 0.0f, 1.0f));
-
-	//std::cout << "VERTEX" << std::endl;
-	//std::cout << source.VertexSource << std::endl;
-	//std::cout << "FRAGMENT" << std::endl;
-	//std::cout << source.FragmentSource << std::endl;
-    float r = 0.0f;
-	float increment = 0.05f;
-    float i = 0.05f;
-    float t = 0.0f;
-
-    //clear everything
-    GLCall(glBindVertexArray(0)); //stop vbo recording
-	GLCall(glUseProgram(0));
-    vb.Bind();
-    ib.Bind();
-
-
-    /* Loop until the user closes the window */
-    while (!glfwWindowShouldClose(window))
     {
-        /* Render here */
-        GLCall(glClear(GL_COLOR_BUFFER_BIT));
+        float positions[8] = {
+                -0.5f, -0.5f, //0
+                0.5f, -0.5f, //1
+                0.5f, 0.5f, //2
+                -0.5f,0.5f, //3
+        };
 
+        unsigned int indices[6] = {
+                0,1,2,
+                2,3,0
+        };
+
+        VertexArray va;
+        VertexBuffer vb(positions, sizeof(positions));
+
+        VertexBufferLayout layout;
+		layout.Push<float>(2); //x, y
+		va.AddBuffer(vb, layout);
+
+        IndexBuffer ib(indices, 6);
+
+
+        //index, num of compoenents, type of data, normalized, stride amount of bytes
+        //between each vertex, 
+
+        //vertex shader -> fragment shader -> image on screen
+        //vertex shader gets called for each vertex, tells gpu where in window is this vertex
+        //provides sum kind of transformation to the vertex, and passes data to the fragment shader
+        //frag shader or pixel shader gets called for each pixel
+        //determines the color of the pixel
+
+        ShaderProgramSource source = ParseShader("res/shaders/Basic.shader");
+        unsigned int shader = CreateShader(source.VertexSource, source.FragmentSource);
         GLCall(glUseProgram(shader));
-        GLCall(glUniform4f(location, r, 0.3f, 0.8f, 1.0f));
-        GLCall(glUniform1f(location1, t)); //for each frame u send info from cpu to gpu
 
-        GLCall(glBindVertexArray(vao)); //now u jst gotta bind this one vao obj instead of binding buffers, vertices, layout n everything
-		GLCall(glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, nullptr));
+        int location1 = glGetUniformLocation(shader, "u_Offset");
+        ASSERT(location1 != -1);
+
+        glUniform1f(location1, 0);
+        int location = glGetUniformLocation(shader, "u_Color");
+        ASSERT(location != -1);
+
+        GLCall(glUniform4f(location, 1.0f, 0.0f, 0.0f, 1.0f));
+
+        //std::cout << "VERTEX" << std::endl;
+        //std::cout << source.VertexSource << std::endl;
+        //std::cout << "FRAGMENT" << std::endl;
+        //std::cout << source.FragmentSource << std::endl;
+        float r = 0.0f;
+        float increment = 0.05f;
+        float i = 0.05f;
+        float t = 0.0f;
+
+        //clear everything
+        GLCall(glBindVertexArray(0)); //stop vbo recording
+        GLCall(glUseProgram(0));
+        vb.Bind();
+        ib.Bind();
 
 
-        if (t > 1.05f) {
-            i = -0.05f;
+        /* Loop until the user closes the window */
+        while (!glfwWindowShouldClose(window))
+        {
+            /* Render here */
+            GLCall(glClear(GL_COLOR_BUFFER_BIT));
+
+            GLCall(glUseProgram(shader));
+            GLCall(glUniform4f(location, r, 0.3f, 0.8f, 1.0f));
+            GLCall(glUniform1f(location1, t)); //for each frame u send info from cpu to gpu
+
+            va.Bind(); //now u jst gotta bind this one vao obj instead of binding buffers, vertices, layout n everything
+            ib.Bind();
+            GLCall(glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, nullptr));
+
+
+            if (t > 1.05f) {
+                i = -0.05f;
+            }
+            else if (t < -1.05f) {
+                i = 0.05f;
+            }
+
+            t += i;
+            if (r > 1.0f) {
+                increment = -0.05f;
+            }
+            else if (r < 0.0f) {
+                increment = 0.05f;
+            }
+
+            r += increment;
+            // glDrawArrays(GL_TRIANGLES,0, 6);
+            /* Swap front and back buffers */
+            glfwSwapBuffers(window);
+
+            /* Poll for and process events */
+            glfwPollEvents();
         }
-        else if (t < -1.05f) {
-            i = 0.05f;
-        }
 
-        t += i;
-        if (r > 1.0f) {
-			increment = -0.05f;
-		}
-        else if (r < 0.0f) {
-			increment = 0.05f;
-        }
+        glDeleteProgram(shader);
 
-		r += increment;
-        // glDrawArrays(GL_TRIANGLES,0, 6);
-        /* Swap front and back buffers */
-        glfwSwapBuffers(window);
 
-        /* Poll for and process events */
-        glfwPollEvents();
     }
-
-    glDeleteProgram(shader);
-
-    glDeleteVertexArrays(1, &vao);
     glfwTerminate();
     return 0;
 }
