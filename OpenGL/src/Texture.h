@@ -6,7 +6,7 @@ class Texture {
 private:
 	unsigned int m_RendererID;
 	std::string m_FilePath;
-	unsigned char* m_LocalBuffer;
+	unsigned char* m_LocalBuffer; //raw data of the image, stored in memory
 	int m_Width, m_Height, m_BPP; //bits per pixel
 
 

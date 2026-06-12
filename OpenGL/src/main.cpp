@@ -15,6 +15,8 @@
 #include "VertexBufferLayout.h"
 #include "Texture.h"
 
+#include "glm/glm.hpp"
+#include "glm/gtc/matrix_transform.hpp"
 
 int main(void)
 {
@@ -58,6 +60,9 @@ int main(void)
                 2,3,0
         };
          
+		GLCall(glEnable(GL_BLEND));
+        GLCall(glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA));
+        GLCall(glBlendEquation(GL_FUNC_ADD));
 
 
         VertexArray va;
@@ -84,10 +89,12 @@ int main(void)
 		//shader.SetUniform4f("u_Color", 0.8f, 0.3f, 0.8f, 1.0f);
 
 
-		Texture texture("res/textures/image1.jpg");
+		glm::mat4 proj = glm::ortho(-2.0f, 2.0f, -1.5f, 1.5f, -1.0f, 1.0f); //projection matrix
+
+		Texture texture("res/textures/image1.png");
         texture.Bind();
         shader.SetUniform1i("u_Texture", 0);
-        
+        shader.SetUniformMat4f("u_MVP", proj);
         //std::cout << "VERTEX" << std::endl;
         //std::cout << source.VertexSource << std::endl;
         //std::cout << "FRAGMENT" << std::endl;
@@ -117,23 +124,15 @@ int main(void)
 
             renderer.Draw(va, ib, shader);
 
-            if (t > 1.05f) {
-                i = -0.05f;
-            }
-            else if (t < -1.05f) {
+            // glDrawArrays(GL_TRIANGLES,0, 6); old trashy stuf
+            if (t < -2.0f) {
                 i = 0.05f;
+            }
+            else if (t > 2.0f) {
+                i = -0.05f;
             }
 
             t += i;
-            if (r > 1.0f) {
-                increment = -0.05f;
-            }
-            else if (r < 0.0f) {
-                increment = 0.05f;
-            }
-
-            r += increment;
-            // glDrawArrays(GL_TRIANGLES,0, 6);
             /* Swap front and back buffers */
             glfwSwapBuffers(window);
 
