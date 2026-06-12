@@ -12,6 +12,8 @@
 #include "VertexBuffer.h"
 #include "VertexArray.h"
 #include "Shader.h"
+#include "VertexBufferLayout.h"
+
 
 
 int main(void)
@@ -93,21 +95,19 @@ int main(void)
         vb.Unbind();
         ib.Unbind();
 
+        Renderer renderer;
 
         /* Loop until the user closes the window */
         while (!glfwWindowShouldClose(window))
         {
             /* Render here */
-            GLCall(glClear(GL_COLOR_BUFFER_BIT));
+            renderer.Clear();
 
             shader.Bind();
 			shader.SetUniform4f("u_Color", r, 0.3f, 0.8f, 1.0f);
             shader.SetUniform1f("u_Offset", t); //for each frame u send info from cpu to gpu
 
-            va.Bind(); //now u jst gotta bind this one vao obj instead of binding buffers, vertices, layout n everything
-            ib.Bind();
-            GLCall(glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, nullptr));
-
+            renderer.Draw(va, ib, shader);
 
             if (t > 1.05f) {
                 i = -0.05f;

@@ -2,6 +2,7 @@
 #include "Renderer.h"
 
 #include <cstdint>
+#include "VertexBufferLayout.h"
 
 VertexArray::VertexArray()
 {
