@@ -41,6 +41,12 @@ void Shader::SetUniform1f(const std::string& name, float value)
 	GLCall(glUniform1f(location, value));
 }
 
+void Shader::SetUniform1i(const std::string& name, int value)
+{
+	int location = GetUniformLocation(name);
+	GLCall(glUniform1i(location, value));
+}
+
  ShaderProgramSource Shader::ParseShader(const std::string& filepath) {
 
 	std::ifstream stream(filepath);

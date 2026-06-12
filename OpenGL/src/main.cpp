@@ -13,7 +13,7 @@
 #include "VertexArray.h"
 #include "Shader.h"
 #include "VertexBufferLayout.h"
-
+#include "Texture.h"
 
 
 int main(void)
@@ -46,23 +46,26 @@ int main(void)
     }
     std::cout << "Glew version: " << glewGetString(GLEW_VERSION) << " GL Version "<<glGetString(GL_VERSION)<<std::endl;
     {
-        float positions[8] = {
-                -0.5f, -0.5f, //0
-                0.5f, -0.5f, //1
-                0.5f, 0.5f, //2
-                -0.5f,0.5f, //3
+        float positions[] = {
+                -0.5f, -0.5f,0.0f, 0.0f, //0
+                0.5f, -0.5f, 1.0f, 0.0f, //1
+                0.5f, 0.5f, 1.0f, 1.0f,  //2
+                -0.5f,0.5f, 0.0f, 1.0f, //3
         };
 
         unsigned int indices[6] = {
                 0,1,2,
                 2,3,0
         };
+         
+
 
         VertexArray va;
         VertexBuffer vb(positions, sizeof(positions));
 
         VertexBufferLayout layout;
 		layout.Push<float>(2); //x, y
+        layout.Push<float>(2); //texture coords
 		va.AddBuffer(vb, layout);
 
         IndexBuffer ib(indices, 6);
@@ -78,8 +81,13 @@ int main(void)
         //determines the color of the pixel
 		Shader shader("res/shaders/Basic.shader");
         shader.Bind();
-		shader.SetUniform4f("u_Color", 0.8f, 0.3f, 0.8f, 1.0f);
+		//shader.SetUniform4f("u_Color", 0.8f, 0.3f, 0.8f, 1.0f);
 
+
+		Texture texture("res/textures/image1.jpg");
+        texture.Bind();
+        shader.SetUniform1i("u_Texture", 0);
+        
         //std::cout << "VERTEX" << std::endl;
         //std::cout << source.VertexSource << std::endl;
         //std::cout << "FRAGMENT" << std::endl;
@@ -104,7 +112,7 @@ int main(void)
             renderer.Clear();
 
             shader.Bind();
-			shader.SetUniform4f("u_Color", r, 0.3f, 0.8f, 1.0f);
+			//shader.SetUniform4f("u_Color", r, 0.3f, 0.8f, 1.0f);
             shader.SetUniform1f("u_Offset", t); //for each frame u send info from cpu to gpu
 
             renderer.Draw(va, ib, shader);
