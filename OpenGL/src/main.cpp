@@ -31,7 +31,7 @@ int main(void)
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 
     /* Create a windowed mode window and its OpenGL context */
-    window = glfwCreateWindow(640, 480, "OpenGL", NULL, NULL);
+    window = glfwCreateWindow(960, 540, "OpenGL", NULL, NULL);
     if (!window)
     {
         glfwTerminate();
@@ -49,10 +49,10 @@ int main(void)
     std::cout << "Glew version: " << glewGetString(GLEW_VERSION) << " GL Version "<<glGetString(GL_VERSION)<<std::endl;
     {
         float positions[] = {
-                -0.5f, -0.5f,0.0f, 0.0f, //0
-                0.5f, -0.5f, 1.0f, 0.0f, //1
-                0.5f, 0.5f, 1.0f, 1.0f,  //2
-                -0.5f,0.5f, 0.0f, 1.0f, //3
+                380.0f, 170.0f, 0.0f, 0.0f, //0
+                580.0f, 150.0f, 1.0f, 0.0f, //1
+                580.0f,370.0f, 1.0f, 1.0f,  //2
+                380.0f,370.0f, 0.0f, 1.0f, //3
         };
 
         unsigned int indices[6] = {
@@ -89,7 +89,7 @@ int main(void)
 		//shader.SetUniform4f("u_Color", 0.8f, 0.3f, 0.8f, 1.0f);
 
 
-		glm::mat4 proj = glm::ortho(-2.0f, 2.0f, -1.5f, 1.5f, -1.0f, 1.0f); //projection matrix
+		glm::mat4 proj = glm::ortho(0.0f, 960.0f, 0.0f, 540.0f,  -1.0f, 1.0f); //projection matrix
 
 		Texture texture("res/textures/image1.png");
         texture.Bind();
@@ -99,9 +99,10 @@ int main(void)
         //std::cout << source.VertexSource << std::endl;
         //std::cout << "FRAGMENT" << std::endl;
         //std::cout << source.FragmentSource << std::endl;
-        float r = 0.0f;
-        float increment = 0.05f;
-        float i = 0.05f;
+        //float r = 0.0f;
+        //float increment = 0.05f;
+
+        float i = 40.0f;
         float t = 0.0f;
 
         //clear everything
@@ -119,19 +120,19 @@ int main(void)
             renderer.Clear();
 
             shader.Bind();
-			//shader.SetUniform4f("u_Color", r, 0.3f, 0.8f, 1.0f);
+			//shader.SetUniform4f("u_Color", r, 0.3f, 0.8f, 1.0f);`
             shader.SetUniform1f("u_Offset", t); //for each frame u send info from cpu to gpu
 
             renderer.Draw(va, ib, shader);
 
             // glDrawArrays(GL_TRIANGLES,0, 6); old trashy stuf
-            if (t < -2.0f) {
-                i = 0.05f;
+            if (t <= -380.0f) {        // left wall: offset needed to push left edge to 0
+                i = 20.0f;
             }
-            else if (t > 2.0f) {
-                i = -0.05f;
+            else if (t >= 380.0f) {  // right wall: offset to push right edge to 960
+                i = -20.0f;
             }
-
+            std::cout << t << std::endl;
             t += i;
             /* Swap front and back buffers */
             glfwSwapBuffers(window);
