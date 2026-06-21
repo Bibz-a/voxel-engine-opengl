@@ -13,7 +13,7 @@
 #include "VertexArray.h"
 #include "Shader.h"
 #include "VertexBufferLayout.h"
-#include "Texture.h"
+#include "Texture.h" 
 
 #include "glm/glm.hpp"
 #include "glm/gtc/matrix_transform.hpp"
@@ -31,7 +31,7 @@ int main(void)
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 
     /* Create a windowed mode window and its OpenGL context */
-    window = glfwCreateWindow(960, 540, "OpenGL", NULL, NULL);
+    window = glfwCreateWindow(960, 540, "Minecraft", NULL, NULL);
     if (!window)
     {
         glfwTerminate();
@@ -49,58 +49,93 @@ int main(void)
     std::cout << "Glew version: " << glewGetString(GLEW_VERSION) << " GL Version "<<glGetString(GL_VERSION)<<std::endl;
     {
         float positions[] = {
-                380.0f, 170.0f, 0.0f, 0.0f, //0
-                580.0f, 150.0f, 1.0f, 0.0f, //1
-                580.0f,370.0f, 1.0f, 1.0f,  //2
-                380.0f,370.0f, 0.0f, 1.0f, //3
+            // x      y      z     u     v
+            -0.5f, -0.5f, -0.5f,  0.0f, 0.0f,  // back face
+             0.5f, -0.5f, -0.5f,  1.0f, 0.0f,
+             0.5f,  0.5f, -0.5f,  1.0f, 1.0f,
+            -0.5f,  0.5f, -0.5f,  0.0f, 1.0f,
+
+            -0.5f, -0.5f,  0.5f,  0.0f, 0.0f,  // front face
+             0.5f, -0.5f,  0.5f,  1.0f, 0.0f,
+             0.5f,  0.5f,  0.5f,  1.0f, 1.0f,
+            -0.5f,  0.5f,  0.5f,  0.0f, 1.0f,
+
+            -0.5f,  0.5f,  0.5f,  0.0f, 0.0f,  // left face
+            -0.5f,  0.5f, -0.5f,  1.0f, 0.0f,
+            -0.5f, -0.5f, -0.5f,  1.0f, 1.0f,
+            -0.5f, -0.5f,  0.5f,  0.0f, 1.0f,
+
+             0.5f,  0.5f,  0.5f,  0.0f, 0.0f,  // right face
+             0.5f,  0.5f, -0.5f,  1.0f, 0.0f,
+             0.5f, -0.5f, -0.5f,  1.0f, 1.0f,
+             0.5f, -0.5f,  0.5f,  0.0f, 1.0f,
+
+            -0.5f, -0.5f, -0.5f,  0.0f, 0.0f,  // bottom face
+             0.5f, -0.5f, -0.5f,  1.0f, 0.0f,
+             0.5f, -0.5f,  0.5f,  1.0f, 1.0f,
+            -0.5f, -0.5f,  0.5f,  0.0f, 1.0f,
+
+            -0.5f,  0.5f, -0.5f,  0.0f, 0.0f,  // top face
+             0.5f,  0.5f, -0.5f,  1.0f, 0.0f,
+             0.5f,  0.5f,  0.5f,  1.0f, 1.0f,
+            -0.5f,  0.5f,  0.5f,  0.0f, 1.0f,
         };
 
-        unsigned int indices[6] = {
-                0,1,2,
-                2,3,0
+        unsigned int indices[36] = {
+             0,  1,  2,  2,  3,  0,  // back
+             4,  5,  6,  6,  7,  4,  // front
+             8,  9, 10, 10, 11,  8,  // left
+            12, 13, 14, 14, 15, 12,  // right
+            16, 17, 18, 18, 19, 16,  // bottom
+            20, 21, 22, 22, 23, 20,  // top
         };
-         
+        
+
+		glm::vec3 cameraPos = glm::vec3(0.0f, 0.0f, 3.0f);
+		glm::vec3 cameraTarget = glm::vec3(0.0f, 0.0f, 0.0f);
+        glm::vec3 cameraDirection = glm::normalize(cameraPos - cameraTarget); //reverse direction
+
+
+        glm::vec3 up = glm::vec3(0.0f, 1.0f, 0.0f);
+        glm::vec3 cameraRight = glm::normalize(glm::cross(up, cameraDirection));
+        glm::vec3 cameraUp = glm::cross(cameraDirection, cameraRight);
 		GLCall(glEnable(GL_BLEND));
         GLCall(glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA));
         GLCall(glBlendEquation(GL_FUNC_ADD));
 
 
+        glm::mat4 view;
+        view = glm::lookAt(glm::vec3(0.0f, 0.0f, 3.0f),
+                            glm::vec3(0.0f, 0.0f, 0.0f),
+                            glm::vec3(0.0f, 1.0f, 0.0f));
+
         VertexArray va;
         VertexBuffer vb(positions, sizeof(positions));
 
         VertexBufferLayout layout;
-		layout.Push<float>(2); //x, y
-        layout.Push<float>(2); //texture coords
+        layout.Push<float>(3); // x, y, z
+        layout.Push<float>(2); // uv stays the same
 		va.AddBuffer(vb, layout);
 
-        IndexBuffer ib(indices, 6);
+        IndexBuffer ib(indices, 36);
 
-
-        //index, num of compoenents, type of data, normalized, stride amount of bytes
-        //between each vertex, 
-
-        //vertex shader -> fragment shader -> image on screen
-        //vertex shader gets called for each vertex, tells gpu where in window is this vertex
-        //provides sum kind of transformation to the vertex, and passes data to the fragment shader
-        //frag shader or pixel shader gets called for each pixel
-        //determines the color of the pixel
 		Shader shader("res/shaders/Basic.shader");
         shader.Bind();
-		//shader.SetUniform4f("u_Color", 0.8f, 0.3f, 0.8f, 1.0f);
 
-
-		glm::mat4 proj = glm::ortho(0.0f, 960.0f, 0.0f, 540.0f,  -1.0f, 1.0f); //projection matrix
+        glm::mat4 proj = glm::perspective(
+            glm::radians(45.0f),  // FOV in radians
+            960.0f / 540.0f,      // aspect ratio
+            0.1f,                 // near plane
+            100.0f                // far plane
+        );
 
 		Texture texture("res/textures/image1.png");
         texture.Bind();
         shader.SetUniform1i("u_Texture", 0);
-        shader.SetUniformMat4f("u_MVP", proj);
-        //std::cout << "VERTEX" << std::endl;
-        //std::cout << source.VertexSource << std::endl;
-        //std::cout << "FRAGMENT" << std::endl;
-        //std::cout << source.FragmentSource << std::endl;
-        //float r = 0.0f;
-        //float increment = 0.05f;
+
+        glm::mat4 model = glm::mat4(1.0f); // identity for now
+        glm::mat4 mvp = proj * view * model;
+        shader.SetUniformMat4f("u_MVP", mvp);
 
         float i = 40.0f;
         float t = 0.0f;
@@ -117,23 +152,20 @@ int main(void)
         while (!glfwWindowShouldClose(window))
         {
             /* Render here */
+            GLCall(glEnable(GL_DEPTH_TEST));
+
             renderer.Clear();
 
             shader.Bind();
-			//shader.SetUniform4f("u_Color", r, 0.3f, 0.8f, 1.0f);`
             shader.SetUniform1f("u_Offset", t); //for each frame u send info from cpu to gpu
 
             renderer.Draw(va, ib, shader);
 
-            // glDrawArrays(GL_TRIANGLES,0, 6); old trashy stuf
-            if (t <= -380.0f) {        // left wall: offset needed to push left edge to 0
-                i = 20.0f;
-            }
-            else if (t >= 380.0f) {  // right wall: offset to push right edge to 960
-                i = -20.0f;
-            }
-            std::cout << t << std::endl;
-            t += i;
+            float angle = (float)glfwGetTime();
+            glm::mat4 model = glm::rotate(glm::mat4(1.0f), angle, glm::vec3(0.5f, 1.0f, 0.0f));
+            glm::mat4 mvp = proj * view * model;
+            shader.SetUniformMat4f("u_MVP", mvp);
+
             /* Swap front and back buffers */
             glfwSwapBuffers(window);
 
